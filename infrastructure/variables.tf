@@ -47,6 +47,9 @@ variable "apps_config" {
         self_assigned_case                   = string
         self_assigned_case_programme_officer = string
         weekly_report                        = string
+        scheduled_event                      = string
+        scheduled_event_programme_officer    = string
+        scheduled_event_case_officer         = string
       })
     })
 

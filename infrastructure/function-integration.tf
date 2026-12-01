@@ -62,6 +62,18 @@ module "function_integration" {
     GOV_NOTIFY_API_KEY                   = local.key_vault_refs["scheduling-gov-notify-api-key"]
     GOV_NOTIFY_WEEKLY_REPORT_TEMPLATE_ID = var.apps_config.gov_notify.template_ids.weekly_report
     WEEKLY_REPORT_EMAIL_ADDRESS          = local.key_vault_refs["weekly-report-email"]
+
+    # Microsoft Graph (app-only) for calendar events
+    # not AZURE_* so DefaultAzureCredential continues to use the managed identity
+    GRAPH_CLIENT_ID     = var.apps_config.auth.client_id
+    GRAPH_CLIENT_SECRET = local.key_vault_refs["scheduling-client-secret"]
+    GRAPH_TENANT_ID     = data.azurerm_client_config.current.tenant_id
+
+    # case assignment emails
+    CBOS_URL                                                 = var.manage_appeals_config.web_app_url
+    GOV_NOTIFY_SCHEDULED_EVENT_TEMPLATE_ID                   = var.apps_config.gov_notify.template_ids.scheduled_event
+    GOV_NOTIFY_SCHEDULED_EVENT_PROGRAMME_OFFICER_TEMPLATE_ID = var.apps_config.gov_notify.template_ids.scheduled_event_programme_officer
+    GOV_NOTIFY_SCHEDULED_EVENT_CASE_OFFICER_TEMPLATE_ID      = var.apps_config.gov_notify.template_ids.scheduled_event_case_officer
   }
 }
 

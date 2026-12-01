@@ -41,6 +41,9 @@ apps_config = {
       self_assigned_case                   = "564f2675-1420-42c7-a890-215776bbb498"
       self_assigned_case_programme_officer = "b9d066be-8a85-485f-8e9a-5ebc7194ded7"
       weekly_report                        = "009c0b6c-972c-46f9-8ffd-ce3197c5196d"
+      scheduled_event                      = "a664349a-b99a-4778-8b3c-57e3c272340f"
+      scheduled_event_programme_officer    = "a52cbd70-eaa1-4587-97f9-ee60867d9be0"
+      scheduled_event_case_officer         = "4f23432b-f21b-48f4-bb42-d9a806fd7d25"
     }
   }
 
