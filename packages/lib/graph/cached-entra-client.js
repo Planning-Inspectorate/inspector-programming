@@ -2,6 +2,7 @@ import { Client } from '@microsoft/microsoft-graph-client';
 import { EntraClient } from './entra.js';
 
 const CACHE_PREFIX = 'entra-group__';
+const GRAPH_DEFAULT_SCOPE = 'https://graph.microsoft.com/.default';
 
 /**
  * @typedef {import('../util/map-cache.js').MapCache} MapCache
@@ -29,6 +30,35 @@ export function buildInitEntraClient(authEnabled, cache) {
 		const entraClient = new EntraClient(client);
 		return new CachedEntraClient(entraClient, cache);
 	};
+}
+
+/**
+ * Build an Entra client initialiser that authenticates as the application itself (client credentials flow),
+ * for use where there is no user session, e.g. in Azure Functions.
+ * The session argument passed to the returned initialiser is ignored.
+ *
+ * @param {import('@azure/identity').TokenCredential|null} credential - if null, the initialiser returns null
+ * @param {MapCache} cache
+ * @returns {import('./types.js').InitEntraClient}
+ */
+export function buildInitAppOnlyEntraClient(credential, cache) {
+	if (!credential) {
+		return () => null;
+	}
+	const client = Client.initWithMiddleware({
+		authProvider: {
+			async getAccessToken() {
+				// the credential caches and refreshes tokens internally
+				const token = await credential.getToken(GRAPH_DEFAULT_SCOPE);
+				if (!token) {
+					throw new Error('Failed to acquire Microsoft Graph access token');
+				}
+				return token.token;
+			}
+		}
+	});
+	const cachedEntraClient = new CachedEntraClient(new EntraClient(client), cache);
+	return () => cachedEntraClient;
 }
 
 /**
