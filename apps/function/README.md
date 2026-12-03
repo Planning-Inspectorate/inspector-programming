@@ -9,7 +9,7 @@ When run, Azure functions will run all code assigned to our 'app' object importe
 
 ## Setup
 
-To set up your local dev environment, firstly you will need to create some config files. In `/apps/function` create a `.env` file with this inside:
+To set up your local dev environment, firstly you will need to create some config files. In `/apps/function` copy `.env.example` to `.env` and fill in the values. The minimum required is:
 
 ```
 LOG_LEVEL=debug
@@ -20,6 +20,26 @@ SQL_CONNECTION_STRING=<db-connection-string>
 ```
 
 Ask a developer for the OSmaps api key and set your own desired cronjob schedule.
+
+Optionally, to enable calendar events (Microsoft Graph, app-only) and case assignment emails, add:
+
+```
+GRAPH_CALENDAR_DISABLED=false
+GRAPH_CLIENT_ID=<app-registration-client-id>
+GRAPH_CLIENT_SECRET=<app-registration-client-secret>
+GRAPH_TENANT_ID=<tenant-id>
+GOV_NOTIFY_API_KEY=<notify-api-key>
+GOV_NOTIFY_DISABLED=false
+CBOS_URL=<manage-appeals-web-app-url>
+GOV_NOTIFY_SCHEDULED_EVENT_TEMPLATE_ID=<template-id>
+GOV_NOTIFY_SCHEDULED_EVENT_PROGRAMME_OFFICER_TEMPLATE_ID=<template-id>
+GOV_NOTIFY_SCHEDULED_EVENT_CASE_OFFICER_TEMPLATE_ID=<template-id>
+```
+
+Set `GRAPH_CALENDAR_DISABLED=true` to turn off calendar integration without removing the Graph credentials.
+The Graph settings deliberately don't use the `AZURE_*` names, so `DefaultAzureCredential` keeps using the function's managed identity.
+The app registration needs the `Calendars.ReadWrite` and `User.Read.All` **application** permissions, with admin consent.
+`Calendars.ReadWrite` is used to read inspectors' calendars and create events. `User.Read.All` is used to look up the inspector's (assigned in Manage Appeals) email and name in Entra ID for the scheduled event email.
 
 Also create `local.settings.json` and ask a developer what should go inside. This is our Azure config.
 

@@ -1,13 +1,27 @@
 import type { DatabaseConfig } from '@planning-inspectorate/core/app';
 import type { RetryOptions } from '@planning-inspectorate/core/util';
 import type { ManageAppealsApiOptions } from '@pins/inspector-programming-lib/data/cbos/types';
+import type { TemplateIds } from './notify/types.js';
 
 interface Config {
 	cbos: ManageAppealsApiOptions;
+	cbosLink?: string;
 	database: DatabaseConfig;
 	databaseRetry: RetryOptions;
+	graph: {
+		calendarDisabled: boolean;
+		clientId?: string;
+		clientSecret?: string;
+		tenantId?: string;
+		cacheTtl: number;
+	};
 	NODE_ENV: string;
 	logLevel: string;
+	notify: {
+		apiKey?: string;
+		disabled: boolean;
+		templateIds: TemplateIds;
+	};
 	osApi: {
 		key: string;
 	};
@@ -39,8 +53,6 @@ interface Config {
 	};
 	weeklyReport: {
 		appInsightsWorkspaceId?: string;
-		notifyApiKey?: string;
-		notifyTemplateId?: string;
 		emailAddress?: string;
 	};
 }
