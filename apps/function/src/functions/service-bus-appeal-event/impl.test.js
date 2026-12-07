@@ -136,7 +136,26 @@ describe('service-bus-appeal-event', () => {
 			assert.strictEqual(update.eventStartDateTime, null);
 			assert.strictEqual(update.eventEndDateTime, null);
 		});
+		test('stores start date when hearing has no end date', async () => {
+			const service = svc();
+			const context = ctx();
+			await buildHandleAppealEventMessage(service)(msg({ eventType: 'hearing', eventEndDateTime: null }), context);
 
+			const { create, update } = service.dbClient.appealEvent.upsert.mock.calls[0].arguments[0];
+			assert.deepStrictEqual(update.eventStartDateTime, new Date('2025-03-01T10:00:00.000Z'));
+			assert.strictEqual(update.eventEndDateTime, null);
+			assert.deepStrictEqual(create.eventStartDateTime, new Date('2025-03-01T10:00:00.000Z'));
+		});
+
+		test('stores null start date when hearing has an end date but no start date', async () => {
+			const service = svc();
+			const context = ctx();
+			await buildHandleAppealEventMessage(service)(msg({ eventType: 'hearing', eventStartDateTime: null }), context);
+
+			const { update } = service.dbClient.appealEvent.upsert.mock.calls[0].arguments[0];
+			assert.strictEqual(update.eventStartDateTime, null);
+			assert.deepStrictEqual(update.eventEndDateTime, new Date('2025-03-01T12:00:00.000Z'));
+		});
 		test('does not upsert AppealEvent for site visit event types', async () => {
 			const service = svc();
 			const context = ctx();

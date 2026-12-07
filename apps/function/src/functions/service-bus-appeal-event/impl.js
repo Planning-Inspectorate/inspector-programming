@@ -96,7 +96,7 @@ export function mapToAppealEvent(message) {
 	return {
 		caseReference: message.caseReference,
 		eventType: message.eventType,
-		eventStartDateTime: message?.eventEndDateTime ? new Date(message.eventStartDateTime) : null,
+		eventStartDateTime: message?.eventStartDateTime ? new Date(message.eventStartDateTime) : null,
 		eventEndDateTime: message?.eventEndDateTime ? new Date(message.eventEndDateTime) : null
 	};
 }
