@@ -121,6 +121,14 @@ model AppealEvent {
   eventStartDateTime DateTime?
   eventEndDateTime   DateTime?
 
+  addressLine1    String?
+  addressLine2    String?
+  addressTown     String?
+  addressCounty   String?
+  addressPostcode String?
+
+  updatedAt DateTime @default(now()) @updatedAt
+
   AppealCase AppealCase @relation(fields: [caseReference], references: [caseReference], onDelete: Cascade)
 
   @@index([caseReference])
