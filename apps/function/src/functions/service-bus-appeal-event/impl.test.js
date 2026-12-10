@@ -114,7 +114,12 @@ describe('service-bus-appeal-event', () => {
 					caseReference: 'APP/W1234/D/25/1234567',
 					eventType,
 					eventStartDateTime: new Date('2025-03-01T10:00:00.000Z'),
-					eventEndDateTime: new Date('2025-03-01T12:00:00.000Z')
+					eventEndDateTime: new Date('2025-03-01T12:00:00.000Z'),
+					addressLine1: '1 Test Street',
+					addressLine2: null,
+					addressTown: 'Test Town',
+					addressCounty: 'Test County',
+					addressPostcode: 'TE1 1ST'
 				};
 				assert.deepStrictEqual(service.dbClient.appealEvent.upsert.mock.calls[0].arguments[0], {
 					where: { eventId: '7000000-1' },
@@ -136,6 +141,21 @@ describe('service-bus-appeal-event', () => {
 			assert.strictEqual(update.eventStartDateTime, null);
 			assert.strictEqual(update.eventEndDateTime, null);
 		});
+
+		test('stores null venue address when the hearing venue is not confirmed', async () => {
+			const service = svc();
+			const context = ctx();
+			const message = msg({ eventType: 'hearing', addressLine1: null, addressTown: null, addressCounty: null });
+			delete message.addressLine2;
+			delete message.addressPostcode;
+			await buildHandleAppealEventMessage(service)(message, context);
+
+			const { update } = service.dbClient.appealEvent.upsert.mock.calls[0].arguments[0];
+			for (const key of ['addressLine1', 'addressLine2', 'addressTown', 'addressCounty', 'addressPostcode']) {
+				assert.strictEqual(update[key], null, key);
+			}
+		});
+
 		test('stores start date when hearing has no end date', async () => {
 			const service = svc();
 			const context = ctx();

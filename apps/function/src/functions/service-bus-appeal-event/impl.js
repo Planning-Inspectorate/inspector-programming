@@ -97,6 +97,11 @@ export function mapToAppealEvent(message) {
 		caseReference: message.caseReference,
 		eventType: message.eventType,
 		eventStartDateTime: message?.eventStartDateTime ? new Date(message.eventStartDateTime) : null,
-		eventEndDateTime: message?.eventEndDateTime ? new Date(message.eventEndDateTime) : null
+		eventEndDateTime: message?.eventEndDateTime ? new Date(message.eventEndDateTime) : null,
+		addressLine1: message.addressLine1 ?? null,
+		addressLine2: message.addressLine2 ?? null,
+		addressTown: message.addressTown ?? null,
+		addressCounty: message.addressCounty ?? null,
+		addressPostcode: message.addressPostcode ?? null
 	};
 }
