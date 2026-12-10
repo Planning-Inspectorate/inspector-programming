@@ -1,0 +1,24 @@
+BEGIN TRY
+
+BEGIN TRAN;
+
+-- AlterTable
+ALTER TABLE [dbo].[AppealEvent] ADD [addressCounty] NVARCHAR(1000),
+[addressLine1] NVARCHAR(1000),
+[addressLine2] NVARCHAR(1000),
+[addressPostcode] NVARCHAR(1000),
+[addressTown] NVARCHAR(1000),
+[updatedAt] DATETIME2 NOT NULL CONSTRAINT [AppealEvent_updatedAt_df] DEFAULT CURRENT_TIMESTAMP;
+
+COMMIT TRAN;
+
+END TRY
+BEGIN CATCH
+
+IF @@TRANCOUNT > 0
+BEGIN
+    ROLLBACK TRAN;
+END;
+THROW
+
+END CATCH
