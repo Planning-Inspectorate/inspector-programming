@@ -3,6 +3,7 @@ import { fetchPostcodeCoordinates } from '@pins/inspector-programming-lib/util/f
 import { getCachedAjv } from '../../util/cached-ajv.js';
 import { withRetry } from '@planning-inspectorate/core/util';
 import { END_STATE_APPEAL_STATUSES } from '@pins/inspector-programming-lib/data/database/appeal-status.js';
+import { isOralEventCase } from '@pins/inspector-programming-lib/data/oral-event-cases.js';
 
 /**
  * @param {import('../../service').FunctionService} service
@@ -46,15 +47,19 @@ export function buildHandleCaseMessage(service, schemaName) {
 			return;
 		}
 
+		// Hearing/inquiry cases for in-scope appeal types are assigned in Manage Appeals before we see them,
+		// so they are retained (with their inspector) rather than deleted
+		const retainOralEvent = isOralEventCase(message) && Boolean(message.inspectorId);
+
 		// If inspectorId is set (case is assigned), delete the case from our database
-		if (message.inspectorId) {
+		if (message.inspectorId && !retainOralEvent) {
 			log(`Case ${message.caseReference} has inspectorId set (${message.inspectorId}), deleting from database`);
 			await deleteCase(service, message.caseReference, log);
 			return;
 		}
 
 		// If padsSapId is set (case is assigned), delete the case from our database
-		if (message.padsSapId) {
+		if (message.padsSapId && !retainOralEvent) {
 			log(`Case ${message.caseReference} has padsSapId set (${message.padsSapId}), deleting from database`);
 			await deleteCase(service, message.caseReference, log);
 			return;
@@ -186,6 +191,7 @@ export function mapToDatabase(message, coords) {
 		isAonbNationalLandscape: message.isAonbNationalLandscape ?? null,
 		caseStartedDate: message.caseStartedDate ? new Date(message.caseStartedDate) : null,
 		caseOfficerId: message.caseOfficerId ?? null,
+		inspectorId: message.inspectorId ?? null,
 		caseManagementConferenceDate: message.caseManagementConferenceDate
 			? new Date(message.caseManagementConferenceDate)
 			: null

@@ -7,6 +7,7 @@ describe('cbos-cases-impl', () => {
 	const mockUpdate = mock.fn();
 	const mockUpdateMany = mock.fn();
 	const mockDeleteMany = mock.fn(() => ({ count: 0 }));
+	const mockFindMany = mock.fn(() => []);
 	const mockStatusUpsert = mock.fn();
 	const service = {
 		dbClient: {
@@ -16,7 +17,8 @@ describe('cbos-cases-impl', () => {
 						upsert: mockUpsert,
 						update: mockUpdate,
 						updateMany: mockUpdateMany,
-						deleteMany: mockDeleteMany
+						deleteMany: mockDeleteMany,
+						findMany: mockFindMany
 					},
 					appealCasePollStatus: {
 						upsert: mockStatusUpsert
@@ -32,6 +34,40 @@ describe('cbos-cases-impl', () => {
 
 	beforeEach(() => {
 		service.cbosClient.getUnassignedCases.mock.resetCalls();
+		service.dbClient.$transaction.mock.resetCalls();
+		mockUpsert.mock.resetCalls();
+		mockUpdate.mock.resetCalls();
+		mockStatusUpsert.mock.resetCalls();
+		mockUpdateMany.mock.resetCalls();
+		mockDeleteMany.mock.resetCalls();
+		mockFindMany.mock.resetCalls();
+		mockFindMany.mock.mockImplementation(() => []);
+	});
+
+	test('keeps retained oral-event cases and their lead links when removing cases not in cbos', async () => {
+		const appealsData = {
+			cases: [{ caseReference: '1', caseId: 1, lpaCode: 'lpaCode1', childCaseReferences: [] }],
+			caseReferences: ['1']
+		};
+		service.cbosClient.getUnassignedCases.mock.mockImplementationOnce(() => appealsData);
+		mockFindMany.mock.mockImplementation(() => [{ caseReference: 'HEARING-1' }, { caseReference: 'HEARING-2' }]);
+		const handler = buildCbosFetchCases(service);
+		await handler({}, { log: () => {} });
+		assert.deepStrictEqual(mockFindMany.mock.calls[0].arguments[0], {
+			where: {
+				inspectorId: { not: null },
+				caseType: { in: ['W', 'Y', 'H'] },
+				caseProcedure: { in: ['hearing', 'inquiry'] }
+			},
+			select: { caseReference: true }
+		});
+		assert.deepStrictEqual(mockUpdateMany.mock.calls[0].arguments[0], {
+			where: { leadCaseReference: { notIn: ['1', 'HEARING-1', 'HEARING-2'] } },
+			data: { leadCaseReference: null }
+		});
+		assert.deepStrictEqual(mockDeleteMany.mock.calls[0].arguments[0], {
+			where: { caseReference: { notIn: ['1', 'HEARING-1', 'HEARING-2'] } }
+		});
 	});
 
 	test('should call the cbos api and update database', async (ctx) => {

@@ -229,6 +229,15 @@ describe('service-bus-cases', () => {
 			assert.strictEqual(result.designatedSitesNames, '["S1","S2"]');
 		});
 
+		test('maps inspectorId from message', () => {
+			assert.strictEqual(mapToDatabase(msg({ inspectorId: 'insp-1' }), NULL_COORDS).inspectorId, 'insp-1');
+		});
+
+		test('maps inspectorId to null when not provided', () => {
+			const { inspectorId: _omit, ...withoutInspector } = msg();
+			assert.strictEqual(mapToDatabase(withoutInspector, NULL_COORDS).inspectorId, null);
+		});
+
 		test('maps caseOfficerId from message', () => {
 			const result = mapToDatabase(msg({ caseOfficerId: 'officer-abc' }), NULL_COORDS);
 			assert.strictEqual(result.caseOfficerId, 'officer-abc');
@@ -396,6 +405,84 @@ describe('service-bus-cases', () => {
 			assertCalls(service.mocks.delete, 1, 'delete');
 			assertCalls(service.mocks.upsert, 0, 'upsert');
 		});
+		test('retains eligible hearing case when inspectorId set', async () => {
+			const service = svc({ postcodeResponse: VALID_POSTCODE_RESPONSE });
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({ caseType: 'W', caseProcedure: 'hearing', inspectorId: 'insp-1' }),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.delete, 0, 'delete');
+			assertCalls(service.mocks.upsert, 1, 'upsert');
+			assert.strictEqual(service.mocks.upsert.mock.calls[0].arguments[0].create.inspectorId, 'insp-1');
+		});
+
+		test('retains eligible inquiry cases for listed building and advert types', async () => {
+			for (const caseType of ['Y', 'H']) {
+				const service = svc({ postcodeResponse: VALID_POSTCODE_RESPONSE });
+				await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+					msg({ caseType, caseProcedure: 'inquiry', inspectorId: 'insp-1' }),
+					ctx(MESSAGE_EVENT_TYPE.CREATE)
+				);
+				assertCalls(service.mocks.delete, 0, `delete ${caseType}`);
+				assertCalls(service.mocks.upsert, 1, `upsert ${caseType}`);
+			}
+		});
+
+		test('deletes enforcement hearing case when inspectorId set (out of scope)', async () => {
+			const service = svc();
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({ caseType: 'C', caseProcedure: 'hearing', inspectorId: 'insp-1' }),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.delete, 1, 'delete');
+			assertCalls(service.mocks.upsert, 0, 'upsert');
+		});
+
+		test('deletes eligible type with written procedure when inspectorId set', async () => {
+			const service = svc();
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({ caseType: 'W', caseProcedure: 'written', inspectorId: 'insp-1' }),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.delete, 1, 'delete');
+			assertCalls(service.mocks.upsert, 0, 'upsert');
+		});
+
+		test('deletes eligible hearing case with padsSapId only', async () => {
+			const service = svc();
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({ caseType: 'Y', caseProcedure: 'inquiry', padsSapId: 'pads-1' }),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.delete, 1, 'delete');
+			assertCalls(service.mocks.upsert, 0, 'upsert');
+		});
+
+		test('deletes retained hearing case once it reaches an end state', async () => {
+			const service = svc();
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({
+					caseType: 'W',
+					caseProcedure: 'hearing',
+					inspectorId: 'insp-1',
+					caseStatus: APPEAL_CASE_STATUS.COMPLETE
+				}),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.delete, 1, 'delete');
+			assertCalls(service.mocks.upsert, 0, 'upsert');
+		});
+
+		test('upserts with inspectorId null when a retained case is unassigned again', async () => {
+			const service = svc({ postcodeResponse: VALID_POSTCODE_RESPONSE });
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({ caseType: 'W', caseProcedure: 'hearing', inspectorId: null }),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.upsert, 1, 'upsert');
+			assert.strictEqual(service.mocks.upsert.mock.calls[0].arguments[0].update.inspectorId, null);
+		});
+
 		test('deletes when end status', async () => {
 			const service = svc();
 			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
