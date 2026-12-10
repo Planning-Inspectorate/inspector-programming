@@ -98,6 +98,7 @@ describe('CasesClient', () => {
 			assert.strictEqual(mockClient.appealCase.findMany.mock.calls.length, 1);
 			const appealFindManyArg = mockClient.appealCase.findMany.mock.calls[0].arguments[0];
 			assert.deepStrictEqual(appealFindManyArg.where, {
+				inspectorId: null,
 				OR: [
 					{ caseType: 'W', caseProcedure: 'inquiry', allocationLevel: 'H' },
 					{ caseType: 'W', caseProcedure: 'written', allocationLevel: 'A' }
@@ -204,6 +205,20 @@ describe('CasesClient', () => {
 			assert.deepStrictEqual(appealFindManyArg.where.caseStatus, {
 				notIn: END_STATE_APPEAL_STATUSES
 			});
+		});
+
+		it('should exclude cases that already have an inspector (retained oral-event cases)', async () => {
+			const mockClient = {
+				appealCase: {
+					findMany: mock.fn(async () => [])
+				}
+			};
+
+			const client = new CasesClient(mockClient);
+			await client.getUnassignableCases([]);
+
+			const appealFindManyArg = mockClient.appealCase.findMany.mock.calls[0].arguments[0];
+			assert.strictEqual(appealFindManyArg.where.inspectorId, null);
 		});
 	});
 

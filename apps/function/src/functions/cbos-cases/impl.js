@@ -1,3 +1,5 @@
+import { ORAL_EVENT_CASE_TYPES, ORAL_EVENT_PROCEDURES } from '@pins/inspector-programming-lib/data/oral-event-cases.js';
+
 const omit = (obj, keys) => Object.fromEntries(Object.entries(obj).filter(([k]) => !keys.includes(k)));
 
 const MAX_PAGES = 1000;
@@ -78,11 +80,23 @@ export function buildCbosFetchCases(service) {
 
 			context.log('got', caseReferences.length, 'cases, removing others');
 			await service.dbClient.$transaction(async ($tx) => {
+				// Oral-event cases assigned in Manage Appeals are not returned by the unassigned cases query,
+				// but must be kept (see service-bus-cases)
+				const retainedCases = await $tx.appealCase.findMany({
+					where: {
+						inspectorId: { not: null },
+						caseType: { in: ORAL_EVENT_CASE_TYPES },
+						caseProcedure: { in: ORAL_EVENT_PROCEDURES }
+					},
+					select: { caseReference: true }
+				});
+				const keepCaseReferences = [...caseReferences, ...retainedCases.map((c) => c.caseReference)];
+
 				// Remove any old links from cases to be deleted
 				await $tx.appealCase.updateMany({
 					where: {
 						leadCaseReference: {
-							notIn: caseReferences
+							notIn: keepCaseReferences
 						}
 					},
 					data: {
@@ -93,7 +107,7 @@ export function buildCbosFetchCases(service) {
 				const { count } = await $tx.appealCase.deleteMany({
 					where: {
 						caseReference: {
-							notIn: caseReferences
+							notIn: keepCaseReferences
 						}
 					}
 				});
