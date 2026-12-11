@@ -66,6 +66,7 @@ model AppealCase {
   lpaCostsAppliedFor       Boolean?
 
   inspectorId   String? // assigned inspector
+  padsSapId     String? // assigned PADS inspector
   caseOfficerId String? // assigned case officer
 
   Specialisms AppealCaseSpecialism[]

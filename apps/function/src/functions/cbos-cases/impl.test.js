@@ -55,7 +55,7 @@ describe('cbos-cases-impl', () => {
 		await handler({}, { log: () => {} });
 		assert.deepStrictEqual(mockFindMany.mock.calls[0].arguments[0], {
 			where: {
-				inspectorId: { not: null },
+				OR: [{ inspectorId: { not: null } }, { padsSapId: { not: null } }],
 				caseType: { in: ['W', 'Y', 'H'] },
 				caseProcedure: { in: ['hearing', 'inquiry'] }
 			},

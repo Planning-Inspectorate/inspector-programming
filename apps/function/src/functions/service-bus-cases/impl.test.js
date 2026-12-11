@@ -29,6 +29,7 @@ const BASE_MESSAGE = {
 	appellantCostsAppliedFor: false,
 	lpaCostsAppliedFor: false,
 	inspectorId: null,
+	padsSapId: null,
 	specialisms: [],
 	caseOfficerId: 'officer-1',
 	caseSpecialisms: [],
@@ -236,6 +237,15 @@ describe('service-bus-cases', () => {
 		test('maps inspectorId to null when not provided', () => {
 			const { inspectorId: _omit, ...withoutInspector } = msg();
 			assert.strictEqual(mapToDatabase(withoutInspector, NULL_COORDS).inspectorId, null);
+		});
+
+		test('maps padsSapId from message', () => {
+			assert.strictEqual(mapToDatabase(msg({ padsSapId: 'pads-1' }), NULL_COORDS).padsSapId, 'pads-1');
+		});
+
+		test('maps padsSapId to null when not provided', () => {
+			const { padsSapId: _omit, ...withoutPads } = msg();
+			assert.strictEqual(mapToDatabase(withoutPads, NULL_COORDS).padsSapId, null);
 		});
 
 		test('maps caseOfficerId from message', () => {
@@ -448,10 +458,21 @@ describe('service-bus-cases', () => {
 			assertCalls(service.mocks.upsert, 0, 'upsert');
 		});
 
-		test('deletes eligible hearing case with padsSapId only', async () => {
-			const service = svc();
+		test('retains eligible inquiry case when padsSapId set', async () => {
+			const service = svc({ postcodeResponse: VALID_POSTCODE_RESPONSE });
 			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
 				msg({ caseType: 'Y', caseProcedure: 'inquiry', padsSapId: 'pads-1' }),
+				ctx(MESSAGE_EVENT_TYPE.UPDATE)
+			);
+			assertCalls(service.mocks.delete, 0, 'delete');
+			assertCalls(service.mocks.upsert, 1, 'upsert');
+			assert.strictEqual(service.mocks.upsert.mock.calls[0].arguments[0].create.padsSapId, 'pads-1');
+		});
+
+		test('deletes written case for eligible type when padsSapId set', async () => {
+			const service = svc();
+			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
+				msg({ caseType: 'H', caseProcedure: 'written', padsSapId: 'pads-1' }),
 				ctx(MESSAGE_EVENT_TYPE.UPDATE)
 			);
 			assertCalls(service.mocks.delete, 1, 'delete');
@@ -473,14 +494,16 @@ describe('service-bus-cases', () => {
 			assertCalls(service.mocks.upsert, 0, 'upsert');
 		});
 
-		test('upserts with inspectorId null when a retained case is unassigned again', async () => {
+		test('upserts with inspectorId and padsSapId null when a retained case is unassigned again', async () => {
 			const service = svc({ postcodeResponse: VALID_POSTCODE_RESPONSE });
 			await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
-				msg({ caseType: 'W', caseProcedure: 'hearing', inspectorId: null }),
+				msg({ caseType: 'W', caseProcedure: 'hearing', inspectorId: null, padsSapId: null }),
 				ctx(MESSAGE_EVENT_TYPE.UPDATE)
 			);
 			assertCalls(service.mocks.upsert, 1, 'upsert');
-			assert.strictEqual(service.mocks.upsert.mock.calls[0].arguments[0].update.inspectorId, null);
+			const { update } = service.mocks.upsert.mock.calls[0].arguments[0];
+			assert.strictEqual(update.inspectorId, null);
+			assert.strictEqual(update.padsSapId, null);
 		});
 
 		test('deletes when end status', async () => {
