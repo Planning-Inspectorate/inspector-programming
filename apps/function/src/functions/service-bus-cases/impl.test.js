@@ -426,8 +426,8 @@ describe('service-bus-cases', () => {
 			assert.strictEqual(service.mocks.upsert.mock.calls[0].arguments[0].create.inspectorId, 'insp-1');
 		});
 
-		test('retains eligible inquiry cases for listed building and advert types', async () => {
-			for (const caseType of ['Y', 'H']) {
+		test('retains eligible inquiry cases for the other planning and advert types', async () => {
+			for (const caseType of ['Y', 'D', 'Z', 'ZP', 'Q', 'S', 'V', 'H', 'ZA']) {
 				const service = svc({ postcodeResponse: VALID_POSTCODE_RESPONSE });
 				await buildHandleCaseMessage(service, 'appeal-has.schema.json')(
 					msg({ caseType, caseProcedure: 'inquiry', inspectorId: 'insp-1' }),
