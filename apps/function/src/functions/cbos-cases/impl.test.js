@@ -56,7 +56,7 @@ describe('cbos-cases-impl', () => {
 		assert.deepStrictEqual(mockFindMany.mock.calls[0].arguments[0], {
 			where: {
 				OR: [{ inspectorId: { not: null } }, { padsSapId: { not: null } }],
-				caseType: { in: ['W', 'Y', 'H'] },
+				caseType: { in: ['W', 'Y', 'D', 'Z', 'ZP', 'Q', 'S', 'V', 'H', 'ZA'] },
 				caseProcedure: { in: ['hearing', 'inquiry'] }
 			},
 			select: { caseReference: true }

@@ -1,11 +1,21 @@
 import { APPEAL_CASE_PROCEDURE, APPEAL_CASE_TYPE } from '@planning-inspectorate/data-model';
 
 /**
- * Appeal types in scope for oral-event (hearing/inquiry) capture:
- * Planning (W), Planning listed building (Y) and Advertisement (H).
+ * Appeal types in scope for oral-event (hearing/inquiry) capture: Planning and Advertisement appeals.
  * Enforcement appeals are out of scope for now.
  */
-export const ORAL_EVENT_CASE_TYPES = Object.freeze([APPEAL_CASE_TYPE.W, APPEAL_CASE_TYPE.Y, APPEAL_CASE_TYPE.H]);
+export const ORAL_EVENT_CASE_TYPES = Object.freeze([
+	APPEAL_CASE_TYPE.W, // Planning (s78)
+	APPEAL_CASE_TYPE.Y, // Planning listed building
+	APPEAL_CASE_TYPE.D, // Householder
+	APPEAL_CASE_TYPE.Z, // Commercial (CAS)
+	APPEAL_CASE_TYPE.ZP, // CAS planning
+	APPEAL_CASE_TYPE.Q, // Planning obligation
+	APPEAL_CASE_TYPE.S, // Affordable housing obligation
+	APPEAL_CASE_TYPE.V, // Call-in application
+	APPEAL_CASE_TYPE.H, // Advertisement
+	APPEAL_CASE_TYPE.ZA // CAS advertisement
+]);
 
 /**
  * Procedures that are oral events
