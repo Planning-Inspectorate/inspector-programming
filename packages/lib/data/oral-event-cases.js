@@ -13,7 +13,7 @@ export const ORAL_EVENT_CASE_TYPES = Object.freeze([APPEAL_CASE_TYPE.W, APPEAL_C
 export const ORAL_EVENT_PROCEDURES = Object.freeze([APPEAL_CASE_PROCEDURE.HEARING, APPEAL_CASE_PROCEDURE.INQUIRY]);
 
 /**
- * Is this an oral-event case that should be retained even when an inspector is already assigned?
+ * Is this an oral-event case that should be retained even when an inspector (inspectorId or padsSapId) is already assigned?
  *
  * @param {{caseType?: string|null, caseProcedure?: string|null}} appeal
  * @returns {boolean}

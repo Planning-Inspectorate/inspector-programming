@@ -84,7 +84,7 @@ export function buildCbosFetchCases(service) {
 				// but must be kept (see service-bus-cases)
 				const retainedCases = await $tx.appealCase.findMany({
 					where: {
-						inspectorId: { not: null },
+						OR: [{ inspectorId: { not: null } }, { padsSapId: { not: null } }],
 						caseType: { in: ORAL_EVENT_CASE_TYPES },
 						caseProcedure: { in: ORAL_EVENT_PROCEDURES }
 					},

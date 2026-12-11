@@ -34,6 +34,7 @@ describe('CasesClient', () => {
 			appellantCostsAppliedFor: null,
 			lpaCostsAppliedFor: true,
 			inspectorId: null,
+			padsSapId: null,
 			isGreenBelt: true,
 			designatedSitesNames: '["cSAC"]',
 			typeOfPlanningApplication: 'prior-approval',
@@ -67,6 +68,7 @@ describe('CasesClient', () => {
 			appellantCostsAppliedFor: null,
 			lpaCostsAppliedFor: null,
 			inspectorId: null,
+			padsSapId: null,
 			isGreenBelt: false,
 			designatedSitesNames: null,
 			typeOfPlanningApplication: 'prior-approval',
@@ -99,6 +101,7 @@ describe('CasesClient', () => {
 			const appealFindManyArg = mockClient.appealCase.findMany.mock.calls[0].arguments[0];
 			assert.deepStrictEqual(appealFindManyArg.where, {
 				inspectorId: null,
+				padsSapId: null,
 				OR: [
 					{ caseType: 'W', caseProcedure: 'inquiry', allocationLevel: 'H' },
 					{ caseType: 'W', caseProcedure: 'written', allocationLevel: 'A' }
@@ -219,6 +222,7 @@ describe('CasesClient', () => {
 
 			const appealFindManyArg = mockClient.appealCase.findMany.mock.calls[0].arguments[0];
 			assert.strictEqual(appealFindManyArg.where.inspectorId, null);
+			assert.strictEqual(appealFindManyArg.where.padsSapId, null);
 		});
 	});
 

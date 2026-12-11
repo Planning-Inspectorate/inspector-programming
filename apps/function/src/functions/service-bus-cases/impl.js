@@ -49,7 +49,7 @@ export function buildHandleCaseMessage(service, schemaName) {
 
 		// Hearing/inquiry cases for in-scope appeal types are assigned in Manage Appeals before we see them,
 		// so they are retained (with their inspector) rather than deleted
-		const retainOralEvent = isOralEventCase(message) && Boolean(message.inspectorId);
+		const retainOralEvent = isOralEventCase(message) && Boolean(message.inspectorId || message.padsSapId);
 
 		// If inspectorId is set (case is assigned), delete the case from our database
 		if (message.inspectorId && !retainOralEvent) {
@@ -192,6 +192,7 @@ export function mapToDatabase(message, coords) {
 		caseStartedDate: message.caseStartedDate ? new Date(message.caseStartedDate) : null,
 		caseOfficerId: message.caseOfficerId ?? null,
 		inspectorId: message.inspectorId ?? null,
+		padsSapId: message.padsSapId ?? null,
 		caseManagementConferenceDate: message.caseManagementConferenceDate
 			? new Date(message.caseManagementConferenceDate)
 			: null

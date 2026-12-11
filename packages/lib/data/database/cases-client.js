@@ -35,6 +35,7 @@ export class CasesClient {
 			where: {
 				// cases already assigned in Manage Appeals (retained oral-event cases) are never in the unassigned list
 				inspectorId: null,
+				padsSapId: null,
 				OR: timingRules.map((rule) => ({
 					caseType: rule.caseType,
 					caseProcedure: rule.caseProcedure,
@@ -79,6 +80,7 @@ export class CasesClient {
 			where: {
 				// cases already assigned in Manage Appeals (retained oral-event cases) are neither assignable nor unassignable
 				inspectorId: null,
+				padsSapId: null,
 				caseStatus: {
 					// the assignableOrEndedCases list won't include most ended appeals, so explicitly filter them out
 					notIn: END_STATE_APPEAL_STATUSES
