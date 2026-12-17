@@ -47,20 +47,13 @@ export function buildHandleCaseMessage(service, schemaName) {
 			return;
 		}
 
-		// Hearing/inquiry cases for in-scope appeal types are assigned in Manage Appeals before we see them,
-		// so they are retained (with their inspector) rather than deleted
-		const retainOralEvent = isOralEventCase(message) && Boolean(message.inspectorId || message.padsSapId);
-
-		// If inspectorId is set (case is assigned), delete the case from our database
-		if (message.inspectorId && !retainOralEvent) {
-			log(`Case ${message.caseReference} has inspectorId set (${message.inspectorId}), deleting from database`);
-			await deleteCase(service, message.caseReference, log);
-			return;
-		}
-
-		// If padsSapId is set (case is assigned), delete the case from our database
-		if (message.padsSapId && !retainOralEvent) {
-			log(`Case ${message.caseReference} has padsSapId set (${message.padsSapId}), deleting from database`);
+		// If the case is assigned (inspectorId or padsSapId set), delete the case from our database
+		if (shouldDeleteAssignedCase(message)) {
+			if (message.inspectorId) {
+				log(`Case ${message.caseReference} has inspectorId set (${message.inspectorId}), deleting from database`);
+			} else {
+				log(`Case ${message.caseReference} has padsSapId set (${message.padsSapId}), deleting from database`);
+			}
 			await deleteCase(service, message.caseReference, log);
 			return;
 		}
@@ -76,6 +69,19 @@ export function buildHandleCaseMessage(service, schemaName) {
 		log(`Processing upsert for case: ${message.caseReference}`);
 		await upsertCase(service, message, log);
 	};
+}
+
+/**
+ * Assigned cases (inspectorId or padsSapId set) are deleted from our database, as they are not programmed here.
+ * The exception is hearing/inquiry cases for in-scope appeal types: they are assigned in Manage Appeals
+ * before we see them, so they are retained (with their inspector) rather than deleted.
+ *
+ * @param {{inspectorId?: string|null, padsSapId?: string|null, caseType?: string|null, caseProcedure?: string|null}} message
+ * @returns {boolean}
+ */
+export function shouldDeleteAssignedCase(message) {
+	const isAssigned = Boolean(message.inspectorId || message.padsSapId);
+	return isAssigned && !isOralEventCase(message);
 }
 
 /**

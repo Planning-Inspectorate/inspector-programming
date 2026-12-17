@@ -1,8 +1,7 @@
 import { APPEAL_CASE_PROCEDURE, APPEAL_CASE_TYPE } from '@planning-inspectorate/data-model';
 
 /**
- * Appeal types in scope for oral-event (hearing/inquiry) capture: Planning and Advertisement appeals.
- * Enforcement appeals are out of scope for now.
+ * Appeal types in scope for oral-event (hearing/inquiry) capture: Planning and Advertisement appeals
  */
 export const ORAL_EVENT_CASE_TYPES = Object.freeze([
 	APPEAL_CASE_TYPE.W, // Planning (s78)
@@ -23,7 +22,7 @@ export const ORAL_EVENT_CASE_TYPES = Object.freeze([
 export const ORAL_EVENT_PROCEDURES = Object.freeze([APPEAL_CASE_PROCEDURE.HEARING, APPEAL_CASE_PROCEDURE.INQUIRY]);
 
 /**
- * Is this an oral-event case that should be retained even when an inspector (inspectorId or padsSapId) is already assigned?
+ * Checks whether an appeal case is an in-scope oral-event case
  *
  * @param {{caseType?: string|null, caseProcedure?: string|null}} appeal
  * @returns {boolean}

@@ -78,7 +78,7 @@ export class CasesClient {
 		// excludes child appeals
 		const nonEndedCases = await this.#client.appealCase.findMany({
 			where: {
-				// cases already assigned in Manage Appeals (retained oral-event cases) are neither assignable nor unassignable
+				// cases already assigned in Manage Appeals (retained oral-event cases) are never in the unassignable list
 				inspectorId: null,
 				padsSapId: null,
 				caseStatus: {
