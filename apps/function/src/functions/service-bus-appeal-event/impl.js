@@ -2,6 +2,11 @@ import { SITE_VISIT_EVENT_TYPES } from '@pins/inspector-programming-lib/data/sit
 import { HEARING_INQUIRY_EVENT_TYPES } from '@pins/inspector-programming-lib/data/hearing-inquiry-event-types.js';
 import { withRetry } from '@planning-inspectorate/core/util';
 import { getCachedAjv } from '../../util/cached-ajv.js';
+import {
+	runAppealEventScheduling,
+	upsertReadyAppealOralEventsForScheduling
+} from '../../appeal-event-scheduling/appeal-event-scheduling-queue.js';
+import { buildScheduleAppealEvent } from '../../appeal-event-scheduling/appeal-event-calendar-scheduler.js';
 
 const SITE_VISIT_EVENT_TYPES_SET = new Set(SITE_VISIT_EVENT_TYPES);
 const HEARING_INQUIRY_EVENT_TYPES_SET = new Set(HEARING_INQUIRY_EVENT_TYPES);
@@ -29,6 +34,7 @@ export function buildHandleAppealEventMessage(service) {
 		context.log(`Message validated successfully against appeal-event.schema.json`);
 
 		const { caseReference, eventType } = message;
+		const log = (...args) => context.log(`[${caseReference}]`, ...args);
 
 		const isSiteVisit = SITE_VISIT_EVENT_TYPES_SET.has(eventType);
 		const isHearingOrInquiry = HEARING_INQUIRY_EVENT_TYPES_SET.has(eventType);
@@ -42,9 +48,10 @@ export function buildHandleAppealEventMessage(service) {
 			`Processing ${isSiteVisit ? 'site visit' : 'hearing/inquiry'} event type: ${eventType} for case ${caseReference}`
 		);
 
-		// Try to find and update the case in the database
+		let eventIdToSchedule;
+
 		try {
-			await withRetry(
+			eventIdToSchedule = await withRetry(
 				async () =>
 					service.dbClient.$transaction(async (tx) => {
 						const existingCase = await tx.appealCase.findUnique({
@@ -53,7 +60,7 @@ export function buildHandleAppealEventMessage(service) {
 
 						if (!existingCase) {
 							context.log(`Case ${caseReference} not found in database, ignoring event`);
-							return;
+							return null;
 						}
 
 						if (isSiteVisit) {
@@ -64,7 +71,7 @@ export function buildHandleAppealEventMessage(service) {
 							});
 
 							context.log(`Updated eventType to '${eventType}' for case ${caseReference}`);
-							return;
+							return null;
 						}
 
 						const data = mapToAppealEvent(message);
@@ -75,6 +82,9 @@ export function buildHandleAppealEventMessage(service) {
 						});
 
 						context.log(`Upserted ${eventType} event ${message.eventId} for case ${caseReference}`);
+
+						// Check if there are any ready appeal oral events for scheduling after upserting the event
+						return upsertReadyAppealOralEventsForScheduling(tx, caseReference, log);
 					}, service.databaseTransactionOptions),
 				service.databaseRetryOptions
 			);
@@ -84,6 +94,12 @@ export function buildHandleAppealEventMessage(service) {
 				cause: error
 			});
 		}
+
+		if (!eventIdToSchedule) {
+			return;
+		}
+
+		await runAppealEventScheduling(service.dbClient, eventIdToSchedule, log, buildScheduleAppealEvent(service));
 	};
 }
 

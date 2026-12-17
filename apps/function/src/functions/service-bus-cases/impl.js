@@ -4,6 +4,11 @@ import { getCachedAjv } from '../../util/cached-ajv.js';
 import { withRetry } from '@planning-inspectorate/core/util';
 import { END_STATE_APPEAL_STATUSES } from '@pins/inspector-programming-lib/data/database/appeal-status.js';
 import { isOralEventCase } from '@pins/inspector-programming-lib/data/oral-event-cases.js';
+import {
+	runAppealEventScheduling,
+	upsertReadyAppealOralEventsForScheduling
+} from '../../appeal-event-scheduling/appeal-event-scheduling-queue.js';
+import { buildScheduleAppealEvent } from '../../appeal-event-scheduling/appeal-event-calendar-scheduler.js';
 
 /**
  * @param {import('../../service').FunctionService} service
@@ -270,8 +275,10 @@ export async function upsertCase(service, message, log) {
 	// Handle specialisms if present - filter out any invalid entries
 	const incomingCaseSpecialisms = (message.caseSpecialisms || []).filter(Boolean);
 
+	let eventIdToSchedule;
+
 	try {
-		await withRetry(
+		eventIdToSchedule = await withRetry(
 			async () =>
 				service.dbClient.$transaction(async (tx) => {
 					//upserting the appeal case
@@ -312,6 +319,9 @@ export async function upsertCase(service, message, log) {
 					} else {
 						log(`No specialisms for case ${caseReference}`);
 					}
+
+					// Check if there are any ready appeal oral events for scheduling after upserting the case
+					return upsertReadyAppealOralEventsForScheduling(tx, caseReference, log);
 				}, service.databaseTransactionOptions),
 			service.databaseRetryOptions
 		);
@@ -332,4 +342,10 @@ export async function upsertCase(service, message, log) {
 		log(`Failed to upsert case ${caseReference}:`, error);
 		throw new Error(`Failed to upsert case ${caseReference}: ${error}`, { cause: error });
 	}
+
+	if (!eventIdToSchedule) {
+		return;
+	}
+
+	await runAppealEventScheduling(service.dbClient, eventIdToSchedule, log, buildScheduleAppealEvent(service));
 }
