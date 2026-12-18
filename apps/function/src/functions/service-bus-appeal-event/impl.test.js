@@ -42,14 +42,23 @@ const svc = (options = {}) => {
 		upsert: mock.fn(async () => {
 			if (upsertThrow) throw new Error('db upsert failed');
 			return { eventId: BASE_EVENT_MESSAGE.eventId };
-		})
+		}),
+		findMany: mock.fn(async () => [])
+	};
+	const appealEventEstimate = { findUnique: mock.fn(async () => null) };
+	const appealEventSchedule = {
+		upsert: mock.fn(async () => ({}))
 	};
 
 	return {
 		dbClient: {
 			appealCase,
 			appealEvent,
-			$transaction: mock.fn(async (callback) => callback({ appealCase, appealEvent }))
+			appealEventEstimate,
+			appealEventSchedule,
+			$transaction: mock.fn(async (callback) =>
+				callback({ appealCase, appealEvent, appealEventEstimate, appealEventSchedule })
+			)
 		}
 	};
 };
@@ -176,6 +185,20 @@ describe('service-bus-appeal-event', () => {
 			assert.strictEqual(update.eventStartDateTime, null);
 			assert.deepStrictEqual(update.eventEndDateTime, new Date('2025-03-01T12:00:00.000Z'));
 		});
+		test('stores null venue address when the hearing venue is not confirmed', async () => {
+			const service = svc();
+			const context = ctx();
+			const message = msg({ eventType: 'hearing', addressLine1: null, addressTown: null, addressCounty: null });
+			delete message.addressLine2;
+			delete message.addressPostcode;
+			await buildHandleAppealEventMessage(service)(message, context);
+
+			const { update } = service.dbClient.appealEvent.upsert.mock.calls[0].arguments[0];
+			for (const key of ['addressLine1', 'addressLine2', 'addressTown', 'addressCounty', 'addressPostcode']) {
+				assert.strictEqual(update[key], null, key);
+			}
+		});
+
 		test('does not upsert AppealEvent for site visit event types', async () => {
 			const service = svc();
 			const context = ctx();

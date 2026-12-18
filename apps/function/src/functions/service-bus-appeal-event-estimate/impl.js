@@ -1,6 +1,11 @@
 import { MESSAGE_EVENT_TYPE } from '@planning-inspectorate/data-model';
 import { withRetry } from '@planning-inspectorate/core/util';
 import { getCachedAjv } from '../../util/cached-ajv.js';
+import {
+	runAppealEventScheduling,
+	upsertReadyAppealOralEventsForScheduling
+} from '../../appeal-event-scheduling/appeal-event-scheduling-queue.js';
+import { buildScheduleAppealEvent } from '../../appeal-event-scheduling/appeal-event-calendar-scheduler.js';
 
 const SCHEMA_NAME = 'appeal-event-estimate.schema.json';
 
@@ -106,9 +111,10 @@ export async function deleteAppealEventEstimate(service, message, log) {
 export async function upsertAppealEventEstimate(service, message, log) {
 	const { caseReference } = message;
 	const data = mapToDatabase(message);
+	let eventIdToSchedule;
 
 	try {
-		await withRetry(
+		eventIdToSchedule = await withRetry(
 			async () =>
 				service.dbClient.$transaction(async (tx) => {
 					const existingCase = await tx.appealCase.findUnique({
@@ -117,7 +123,7 @@ export async function upsertAppealEventEstimate(service, message, log) {
 					});
 					if (!existingCase) {
 						log(`Case ${caseReference} not found in database, ignoring event estimate`);
-						return;
+						return null;
 					}
 
 					// a case has only one estimate, so match on caseReference
@@ -127,6 +133,9 @@ export async function upsertAppealEventEstimate(service, message, log) {
 						update: data
 					});
 					log(`Upserted event estimate ${message.id} for case ${caseReference} successfully`);
+
+					// Check if there are any ready appeal oral events for scheduling after upserting the estimate
+					return upsertReadyAppealOralEventsForScheduling(tx, caseReference, log);
 				}, service.databaseTransactionOptions),
 			service.databaseRetryOptions
 		);
@@ -134,4 +143,13 @@ export async function upsertAppealEventEstimate(service, message, log) {
 		log(`Failed to upsert event estimate ${message.id} for case ${caseReference}:`, error);
 		throw new Error(`Failed to upsert event estimate for case ${caseReference}: ${error.message}`, { cause: error });
 	}
+
+	if (!eventIdToSchedule) {
+		return;
+	}
+
+	// If there is an event to schedule, run the appeal event scheduling
+	log(`Scheduling appeal event for event ID: ${eventIdToSchedule}`);
+
+	await runAppealEventScheduling(service.dbClient, eventIdToSchedule, log, buildScheduleAppealEvent(service));
 }

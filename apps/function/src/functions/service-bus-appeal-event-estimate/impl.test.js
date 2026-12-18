@@ -26,13 +26,21 @@ const svc = ({ caseExists = true, upsertThrow = false } = {}) => {
 		upsert: mock.fn(async () => {
 			if (upsertThrow) throw new Error('db upsert failed');
 		}),
-		deleteMany: mock.fn(async () => ({ count: 1 }))
+		deleteMany: mock.fn(async () => ({ count: 1 })),
+		findUnique: mock.fn(async () => null)
+	};
+	const appealEvent = { findMany: mock.fn(async () => []) };
+	const appealEventSchedule = {
+		upsert: mock.fn(async () => ({}))
 	};
 	return {
 		dbClient: {
 			appealCase,
 			appealEventEstimate,
-			$transaction: mock.fn(async (callback) => callback({ appealCase, appealEventEstimate }))
+			appealEventSchedule,
+			$transaction: mock.fn(async (callback) =>
+				callback({ appealCase, appealEventEstimate, appealEvent, appealEventSchedule })
+			)
 		},
 		databaseRetryOptions: { maxAttempts: 1 }
 	};

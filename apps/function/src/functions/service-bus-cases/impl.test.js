@@ -128,7 +128,14 @@ const svc = (options = {}) => {
 					updateMany: mocks.updateMany
 				},
 				appealEvent: {
-					deleteMany: mocks.deleteMany
+					deleteMany: mocks.deleteMany,
+					findMany: mock.fn(async () => [])
+				},
+				appealEventEstimate: {
+					findUnique: mock.fn(async () => null)
+				},
+				appealEventSchedule: {
+					upsert: mock.fn(async () => ({}))
 				},
 				appealCaseSpecialism: {
 					deleteMany: mocks.deleteMany,
