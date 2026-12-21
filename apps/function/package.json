@@ -12,6 +12,7 @@
   "private": true,
   "dependencies": {
     "@azure/functions": "*",
+    "@azure/identity": "*",
     "@pins/inspector-programming-database": "^0.0.0",
     "@pins/inspector-programming-lib": "^0.0.0",
     "@planning-inspectorate/core": "*",
