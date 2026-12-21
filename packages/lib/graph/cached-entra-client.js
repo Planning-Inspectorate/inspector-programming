@@ -2,6 +2,7 @@ import { Client } from '@microsoft/microsoft-graph-client';
 import { EntraClient } from './entra.js';
 
 const CACHE_PREFIX = 'entra-group__';
+const GRAPH_DEFAULT_SCOPE = 'https://graph.microsoft.com/.default';
 
 /**
  * @typedef {import('../util/map-cache.js').MapCache} MapCache
@@ -29,6 +30,32 @@ export function buildInitEntraClient(authEnabled, cache) {
 		const entraClient = new EntraClient(client);
 		return new CachedEntraClient(entraClient, cache);
 	};
+}
+
+/**
+ * @param {boolean} authEnabled
+ * @param {MapCache} cache
+ * @param {import('@azure/identity').TokenCredential|null} credential
+ * @returns {import('./types.js').InitEntraClient}
+ */
+export function buildInitAppOnlyEntraClient(authEnabled, cache, credential) {
+	if (!authEnabled || !credential) {
+		return () => null;
+	}
+	const client = Client.initWithMiddleware({
+		authProvider: {
+			async getAccessToken() {
+				const accessToken = await credential.getToken(GRAPH_DEFAULT_SCOPE);
+				if (!accessToken) {
+					throw new Error('Failed to acquire Microsoft Graph access token');
+				}
+				return accessToken.token;
+			}
+		}
+	});
+	const entraClient = new EntraClient(client);
+	const cachedEntraClient = new CachedEntraClient(entraClient, cache);
+	return () => cachedEntraClient;
 }
 
 /**

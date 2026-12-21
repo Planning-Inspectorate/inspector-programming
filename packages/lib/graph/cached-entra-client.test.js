@@ -1,8 +1,28 @@
 import { describe, it, mock } from 'node:test';
-import { buildInitEntraClient, CachedEntraClient } from './cached-entra-client.js';
+import { buildInitAppOnlyEntraClient, buildInitEntraClient, CachedEntraClient } from './cached-entra-client.js';
 import assert from 'node:assert';
 
 describe('cached-entra-client', () => {
+	describe('buildInitAppOnlyEntraClient', () => {
+		it('should return null if auth not enabled', () => {
+			const credential = { getToken: mock.fn() };
+			const initEntraClient = buildInitAppOnlyEntraClient(false, {}, credential);
+			assert.strictEqual(initEntraClient(undefined), null);
+		});
+		it('should return null if no credential', () => {
+			const initEntraClient = buildInitAppOnlyEntraClient(true, {}, null);
+			assert.strictEqual(initEntraClient(undefined), null);
+		});
+		it('should return the same client regardless of session', () => {
+			const credential = { getToken: mock.fn(async () => ({ token: 'app-token', expiresOnTimestamp: 0 })) };
+			const initEntraClient = buildInitAppOnlyEntraClient(true, {}, credential);
+			const client = initEntraClient(undefined);
+			assert.notStrictEqual(client, null);
+			assert.strictEqual(client, initEntraClient({}));
+			assert.strictEqual(typeof client.getUserCalendarEvents, 'function');
+			assert.strictEqual(typeof client.createCalendarEvents, 'function');
+		});
+	});
 	describe('buildInitEntraClient', () => {
 		it('should return null if auth not enabled', () => {
 			const initEntraClient = buildInitEntraClient(false, {});
