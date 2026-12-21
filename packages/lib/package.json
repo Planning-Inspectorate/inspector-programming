@@ -12,6 +12,7 @@
     "@azure/identity": "*",
     "@azure/monitor-query-logs": "*",
     "@azure/msal-node": "*",
+    "@date-fns/tz": "*",
     "@microsoft/microsoft-graph-client": "*",
     "@pins/inspector-programming-database": "*",
     "@turf/simplify": "*",
