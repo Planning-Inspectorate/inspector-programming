@@ -132,7 +132,36 @@ model AppealEvent {
 
   AppealCase AppealCase @relation(fields: [caseReference], references: [caseReference], onDelete: Cascade)
 
+  Schedule AppealEventSchedule?
+
   @@index([caseReference])
+}
+
+/// an appeal event that is ready for scheduling (or has already been scheduled)
+/// an event is only ever scheduled once, so rows that have left 'Ready' (e.g. 'Completed') are not changed again
+model AppealEventSchedule {
+  id            String    @id @default(dbgenerated("newid()")) @db.UniqueIdentifier
+  eventId       String    @unique
+  caseReference String
+  status        String
+  startDate     DateTime?
+  attempts      Int       @default(0)
+  lastAttemptAt DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  AppealEvent AppealEvent @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+
+  @@index([status])
+  @@index([caseReference])
+}
+
+/// single-row table used as a mutex: updating the row locks it until the transaction ends,
+/// so only one function invocation at a time can decide which appeal event to schedule
+model AppealEventSchedulingLock {
+  id       Int      @id
+  lockedAt DateTime
 }
 
 /// The poll status to track when the latest appeal cases were fetched

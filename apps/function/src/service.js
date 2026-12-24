@@ -4,6 +4,10 @@ import { OsApiClient } from '@pins/inspector-programming-lib/os/os-api-client.js
 import { initLogger } from '@planning-inspectorate/core/util';
 import { ApplicationInsightsClient } from '@pins/inspector-programming-lib/util/app-insights-client.js';
 import { FunctionGovNotifyClient } from './functions/weekly-report/gov-notify-client.js';
+import { buildInitAppOnlyEntraClient } from '@pins/inspector-programming-lib/graph/cached-entra-client.js';
+import { MapCache } from '@planning-inspectorate/core/util';
+import { ClientSecretCredential } from '@azure/identity';
+import { CalendarClient } from '@pins/inspector-programming-lib/data/database/calendar-client.js';
 
 /**
  * This class encapsulates all the services and clients for the application
@@ -32,6 +36,14 @@ export class FunctionService {
 	 * @type {import('./functions/weekly-report/gov-notify-client.js').FunctionGovNotifyClient|undefined}
 	 */
 	govNotifyClient;
+	/**
+	 * @type {import('@pins/inspector-programming-lib/graph/types.js').InitEntraClient}
+	 */
+	entraClient;
+	/**
+	 * @type {import('@pins/inspector-programming-lib/data/database/calendar-client.js').CalendarClient}
+	 */
+	calendarClient;
 
 	/**
 	 * @param {import('./config-types.js').Config} config
@@ -41,9 +53,11 @@ export class FunctionService {
 		const logger = initLogger(config);
 		this.logger = logger;
 		this.dbClient = newDatabaseClient(config.database.connectionString);
+		this.calendarClient = new CalendarClient(this.dbClient);
 		const osApiClient = new OsApiClient(config.osApi.key);
 		this.osApiClient = osApiClient;
 		this.cbosClient = new CbosApiClient(config.cbos, osApiClient, logger);
+		this.entraClient = buildEntraClient(config);
 
 		if (this.weeklyReportEnabled) {
 			const weeklyReport = config.weeklyReport;
@@ -98,4 +112,18 @@ export class FunctionService {
 	get weeklyReportEmail() {
 		return this.#config.weeklyReport.emailAddress;
 	}
+}
+
+/**
+ * Build an app-only Entra client initialiser.
+ *
+ * @param {import('./config-types.js').Config} config
+ * @returns {import('@pins/inspector-programming-lib/graph/types.js').InitEntraClient}
+ */
+function buildEntraClient(config) {
+	const { disabled, clientId, clientSecret, tenantId } = config.auth;
+	const authEnabled = !disabled;
+	const credential = authEnabled ? new ClientSecretCredential(tenantId, clientId, clientSecret) : null;
+	const entraResponseCache = new MapCache(config.entra.cacheTtl);
+	return buildInitAppOnlyEntraClient(authEnabled, entraResponseCache, credential);
 }

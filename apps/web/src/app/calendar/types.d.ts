@@ -16,8 +16,3 @@ export interface CalendarEntry {
 	location: string;
 	address: string;
 }
-
-export interface BookedEventTimeslot {
-	startTime: Date;
-	endTime: Date;
-}
