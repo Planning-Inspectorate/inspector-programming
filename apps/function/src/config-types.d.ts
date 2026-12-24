@@ -43,4 +43,19 @@ interface Config {
 		notifyTemplateId?: string;
 		emailAddress?: string;
 	};
+	auth: {
+		disabled: boolean;
+		clientId?: string;
+		clientSecret?: string;
+		tenantId?: string;
+	};
+	entra: {
+		cacheTtl: number;
+		groupIds: {
+			inspectors: string;
+			teamLeads: string;
+			nationalTeam: string;
+			inspectorGroups: string;
+		};
+	};
 }

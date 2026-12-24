@@ -19,6 +19,14 @@ OS_API_KEY=test_key
 SQL_CONNECTION_STRING=<db-connection-string>
 ```
 
+Microsoft Graph (app-only) is used for calendar events. The following are required unless `AUTH_DISABLED=true`:
+
+```
+AZURE_CLIENT_ID=<app-registration-client-id>
+AZURE_CLIENT_SECRET=<app-registration-client-secret>
+AZURE_TENANT_ID=<tenant-id>
+```
+
 Ask a developer for the OSmaps api key and set your own desired cronjob schedule.
 
 Also create `local.settings.json` and ask a developer what should go inside. This is our Azure config.

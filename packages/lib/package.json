@@ -12,6 +12,7 @@
     "@azure/identity": "*",
     "@azure/monitor-query-logs": "*",
     "@azure/msal-node": "*",
+    "@microsoft/microsoft-graph-client": "*",
     "@pins/inspector-programming-database": "*",
     "@turf/simplify": "*",
     "connect-redis": "*",

@@ -11,9 +11,18 @@ export function loadConfig() {
 
 	// get values from the environment
 	const {
+		AUTH_DISABLED,
 		CBOS_API_URL,
 		CBOS_API_TIMEOUT,
 		CBOS_APPEAL_TYPE_CACHE_TTL,
+		AZURE_CLIENT_ID,
+		AZURE_CLIENT_SECRET,
+		AZURE_TENANT_ID,
+		API_INSPECTOR_ENTRA_GROUPS,
+		ENTRA_GROUP_CACHE_TTL,
+		ENTRA_GROUP_ID_INSPECTORS,
+		ENTRA_GROUP_ID_TEAM_LEADS,
+		ENTRA_GROUP_ID_NATIONAL_TEAM,
 		NODE_ENV,
 		SQL_CONNECTION_STRING,
 		SQL_TRANSACTION_WAIT_TIME_MS,
@@ -41,6 +50,22 @@ export function loadConfig() {
 		throw new Error('SQL_CONNECTION_STRING is required');
 	}
 
+	const isProduction = NODE_ENV === 'production';
+
+	const authDisabled = AUTH_DISABLED === 'true' && !isProduction;
+	if (!authDisabled) {
+		const props = {
+			AZURE_CLIENT_ID,
+			AZURE_CLIENT_SECRET,
+			AZURE_TENANT_ID
+		};
+		for (const [k, v] of Object.entries(props)) {
+			if (v === undefined || v === '') {
+				throw new Error(k + ' must be a non-empty string');
+			}
+		}
+	}
+
 	return {
 		cbos: {
 			apiUrl: CBOS_API_URL,
@@ -54,6 +79,22 @@ export function loadConfig() {
 		databaseRetry: {
 			baseDelayMs: 250,
 			maxDelayMs: 2000
+		},
+		auth: {
+			disabled: authDisabled,
+			clientId: AZURE_CLIENT_ID,
+			clientSecret: AZURE_CLIENT_SECRET,
+			tenantId: AZURE_TENANT_ID
+		},
+		entra: {
+			// in minutes
+			cacheTtl: parseInt(ENTRA_GROUP_CACHE_TTL || 15),
+			groupIds: {
+				inspectors: ENTRA_GROUP_ID_INSPECTORS,
+				teamLeads: ENTRA_GROUP_ID_TEAM_LEADS,
+				nationalTeam: ENTRA_GROUP_ID_NATIONAL_TEAM,
+				inspectorGroups: API_INSPECTOR_ENTRA_GROUPS
+			}
 		},
 		logLevel: LOG_LEVEL || 'info',
 		NODE_ENV: NODE_ENV || 'development',
