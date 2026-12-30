@@ -78,12 +78,12 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "nodemon": "^3.1.14",
     "prettier": "^3.10.3",
     "prettier-plugin-prisma": "^5.0.0",
     "prisma": "^7.10.1",
-    "sass": "^1.109.0",
+    "sass": "^2.3.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "lint-staged": {
